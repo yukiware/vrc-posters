@@ -18,6 +18,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Check settings
+        env:
+          VRC_AUTH_COOKIE: ${{ secrets.VRC_AUTH_COOKIE }}
+          VRC_GROUPS: ${{ vars.VRC_GROUPS }}
+        run: |
+          echo "Repository: $GITHUB_REPOSITORY"
+          echo "Commit being run: $GITHUB_SHA"
+          echo "Cookie length: ${#VRC_AUTH_COOKIE} (should be about 50)"
+          echo "Cookie starts with authcookie_: $([[ "$VRC_AUTH_COOKIE" == authcookie_* || "$VRC_AUTH_COOKIE" == auth=authcookie_* ]] && echo yes || echo no)"
+          echo "Groups length: ${#VRC_GROUPS}"
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
