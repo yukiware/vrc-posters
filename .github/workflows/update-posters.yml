@@ -28,9 +28,12 @@ jobs:
 
       - name: Fetch posters
         env:
+          VRC_AUTH_COOKIE: ${{ secrets.VRC_AUTH_COOKIE }}
           VRC_GROUPS: ${{ vars.VRC_GROUPS }}
           VRC_CONTACT: ${{ vars.VRC_CONTACT }}
           MAX_POSTERS: ${{ vars.MAX_POSTERS }}
+          MONTHS_AHEAD: ${{ vars.MONTHS_AHEAD }}
+          MONTHS_BACK: ${{ vars.MONTHS_BACK }}
         run: python fetch_posters.py
 
       - uses: actions/upload-pages-artifact@v3
