@@ -58,6 +58,10 @@ contact = os.environ.get("VRC_CONTACT", "").strip() or "no-contact-given"
 s = requests.Session()
 s.headers["User-Agent"] = f"VRCPosterBoard/1.0 {contact}"
 s.cookies.set("auth", auth, domain="api.vrchat.cloud")
+s.cookies.set("auth", auth, domain="vrchat.com")
+
+# VRChat answers on two addresses; the working one is picked in check_login()
+API_CANDIDATES = ["https://api.vrchat.cloud/api/1", "https://vrchat.com/api/1"]
 
 
 def parse_time(value):
@@ -72,14 +76,26 @@ def add_months(d, n):
 
 
 def check_login():
-    r = s.get(f"{API}/auth/user", timeout=30)
-    if r.status_code == 401:
-        sys.exit("VRChat says the auth cookie is invalid or expired. Copy a fresh one into VRC_AUTH_COOKIE.")
-    r.raise_for_status()
-    data = r.json()
-    if "requiresTwoFactorAuth" in data:
-        sys.exit("This cookie hasn't finished 2FA. Log in fully on vrchat.com, then copy the auth cookie again.")
-    print(f"Logged in as {data.get('displayName', '?')}")
+    global API
+    print(f"Cookie length: {len(auth)}, starts with authcookie_: {auth.startswith('authcookie_')}")
+    last = None
+    for base in API_CANDIDATES:
+        r = s.get(f"{base}/auth/user", timeout=30)
+        print(f"Login check at {base}: HTTP {r.status_code}")
+        if r.status_code == 200:
+            data = r.json()
+            if "requiresTwoFactorAuth" in data:
+                print(f"  VRChat says 2FA is not finished: {data.get('requiresTwoFactorAuth')}")
+                last = r
+                continue
+            API = base
+            print(f"Logged in as {data.get('displayName', '?')} (using {base})")
+            return
+        print(f"  VRChat answered: {r.text[:300]}")
+        last = r
+    if last is not None and last.status_code == 200:
+        sys.exit("This cookie hasn't finished 2FA. Log in fully on vrchat.com (with the code), then copy the auth cookie again.")
+    sys.exit("VRChat refused the cookie on both addresses. Send Claude the 'VRChat answered' lines above.")
 
 
 def fetch_group_month(group_id, month_start):
